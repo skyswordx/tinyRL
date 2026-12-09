@@ -1,11 +1,11 @@
-# dirty_ws
+# tinyRL
 
 强化学习手写实践仓库（对照《强化学习的数学原理》），采用轻量六边形架构：核心算法与任务环境面向标准 `gymnasium.Env`，物理渲染与 3D 可视化通过外围 MuJoCo 适配器接入。
 
 ## 目录职责
 
 ```text
-dirty_ws/
+tinyRL/
 ├── core/           # 领域契约：核心数据结构、能力协议、策略推理包装（零任务/仿真依赖）
 ├── envs/           # 任务环境：遵循 gymnasium.Env (reset/step)，只管世界规则与即时奖励
 ├── algos/          # 纯算法区：只管怎么学习/求解 V、Q、策略，完全不知道 MuJoCo 存在

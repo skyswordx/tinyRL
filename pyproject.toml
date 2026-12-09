@@ -1,0 +1,13 @@
+[project]
+name = "dirty-ws"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "gymnasium[mujoco]>=1.0",
+    "mujoco>=4.1",
+    "numpy>=2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

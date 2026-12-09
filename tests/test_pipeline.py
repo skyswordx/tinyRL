@@ -4,6 +4,7 @@ import gymnasium as gym
 from gymnasium.utils.env_checker import check_env
 import numpy as np
 
+from algos.policy_iteration import policy_iteration
 from algos.value_iteration import value_iteration
 from core.contracts import ActionPolicy, MuJoCoEnvProtocol, TabularMDPProtocol, TabularPolicyAdapter
 from envs.gridworld import GridWorldEnv
@@ -63,6 +64,39 @@ def test_pendulum_value_iteration_swings_up_upright() -> None:
         convergence_threshold=1e-2,
         max_iters=500,
         verbose=False,
+    )
+    policy = TabularPolicyAdapter(policy_table, env)
+
+    observation, _ = env.reset(seed=0)
+    tail_abs_angles: list[float] = []
+    for step_idx in range(80):
+        observation, _, _, truncated, _ = env.step(policy.select_action(observation))
+        if step_idx >= 60:
+            tail_abs_angles.append(abs(float(observation[0])))
+        if truncated:
+            break
+
+    assert math.degrees(float(np.mean(tail_abs_angles))) < 5.0
+
+
+def test_gridworld_policy_iteration_matches_value_iteration() -> None:
+    env = GridWorldEnv(max_episode_steps=10)
+    policy_table, optimal_values = policy_iteration(
+        env.get_tabular_model(),
+        gamma=0.9,
+        convergence_threshold=1e-4,
+    )
+    assert policy_table == {"s1": "a3", "s2": "a3", "s3": "a2", "s4": "a5"}
+    assert round(optimal_values["s1"], 1) == 9.0
+    assert round(optimal_values["s4"], 1) == 10.0
+
+
+def test_pendulum_policy_iteration_swings_up_upright() -> None:
+    env = PendulumEnv(PendulumConfig(max_episode_steps=80))
+    policy_table, _ = policy_iteration(
+        env.get_tabular_model(),
+        gamma=0.98,
+        convergence_threshold=1e-2,
     )
     policy = TabularPolicyAdapter(policy_table, env)
 

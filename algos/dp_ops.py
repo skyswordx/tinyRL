@@ -34,3 +34,26 @@ def greedy_update(
         policy[state] = best_action
         next_values[state] = best_value
     return policy, next_values
+
+def evaluate_policy(
+    transition_model: TransitionModel,
+    policy: Policy,
+    state_values: ValueTable,
+    gamma: float = 0.9,
+    convergence_threshold: float = 1e-4,
+    max_iters: int = 500,
+) -> ValueTable:
+    current_values = dict(state_values)
+    for _ in range(max_iters):
+        next_values: ValueTable = {}
+        for state in transition_model:
+            selected_action = policy[state]
+            transition = transition_model[state][selected_action]
+            next_values[state] = transition.reward + gamma * current_values[transition.next_state]
+
+        max_value_change = max(abs(next_values[state] - current_values[state]) for state in transition_model)
+        
+        current_values = next_values
+        if max_value_change < convergence_threshold:
+            return current_values
+    return current_values

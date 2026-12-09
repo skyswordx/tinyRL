@@ -1,0 +1,14 @@
+name: pendulum_vi
+env:
+  name: pendulum
+  num_angle_bins: 61
+  num_velocity_bins: 51
+  max_episode_steps: 80
+algo:
+  name: value_iteration
+  gamma: 0.98
+  convergence_threshold: 0.01
+  max_iters: 500
+eval:
+  seed: 0
+  steps: 80

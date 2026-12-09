@@ -68,7 +68,11 @@ class GridWorldEnv(gym.Env[int, int]):
         options: dict[str, Any] | None = None,
     ) -> tuple[int, dict[str, Any]]:
         super().reset(seed=seed)
-        self._current_state = self._start_state
+        if options is not None and "start_state" in options:
+            raw_start = options["start_state"]
+            self._current_state = self._states[raw_start] if isinstance(raw_start, int) else raw_start
+        else:
+            self._current_state = self._start_state
         self._step_count = 0
         return self._states.index(self._current_state), {"state": self._current_state}
 

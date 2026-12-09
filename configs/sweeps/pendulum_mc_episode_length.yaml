@@ -1,0 +1,4 @@
+name: ablation_mc_basic_episode_length
+base: configs/pendulum_mc_basic.yaml
+sweep:
+  algo.episode_length: [20, 40, 60]

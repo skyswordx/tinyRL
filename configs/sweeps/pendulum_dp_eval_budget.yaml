@@ -1,0 +1,4 @@
+name: ablation_dp_eval_budget
+base: configs/pendulum_pi.yaml
+sweep:
+  algo.max_eval_iters: [1, 2, 5, 10, 500]

@@ -15,6 +15,16 @@ class Transition:
     next_state: State
 
 
+@dataclass(frozen=True)
+class TrajectoryStep:
+    state: int
+    action: int
+    reward: float
+
+
+type Trajectory = list[TrajectoryStep]
+
+
 @runtime_checkable
 class TabularMDPProtocol(Protocol):
     def get_tabular_model(self) -> TransitionModel: ...
@@ -47,3 +57,11 @@ class TabularPolicyAdapter:
         state = self._mdp.encode_state(observation)
         action = self._policy[state]
         return self._mdp.decode_action(action)
+
+
+class DiscretePolicyAdapter:
+    def __init__(self, policy: Any) -> None:
+        self._policy = policy
+
+    def select_action(self, observation: Any) -> int:
+        return int(self._policy[int(observation)])

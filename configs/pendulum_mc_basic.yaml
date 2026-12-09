@@ -1,0 +1,15 @@
+name: pendulum_mc_basic_ep40
+env:
+  name: pendulum_discrete
+  num_angle_bins: 15
+  num_velocity_bins: 15
+  max_episode_steps: 80
+algo:
+  name: mc_basic
+  gamma: 0.98
+  episode_length: 40
+  num_episodes_per_pair: 1
+  max_policy_iters: 15
+eval:
+  seed: 0
+  steps: 80

@@ -10,7 +10,8 @@ tinyRL/
 ├── envs/           # 任务环境：遵循 gymnasium.Env (reset/step)，只管世界规则与即时奖励
 ├── algos/          # 纯算法区：只管怎么学习/求解 V、Q、策略，完全不知道 MuJoCo 存在
 ├── simulators/     # 外围适配器：把任意 MuJoCo 环境 + 任意策略推到浏览器 3D 实时运行
-├── launch/         # 运行与对比实验入口（run.py / compare_dp.py）
+├── configs/        # YAML 实验档案与控制变量消融配置（单实验 + sweeps/）
+├── launch/         # 统一 YAML 实验执行器（registry.py / run.py）
 └── tests/          # 自动化验收（含 gymnasium check_env 与闭环任务测试）
 ```
 
@@ -40,14 +41,16 @@ tinyRL/
 # 跑自动化测试（屏蔽系统 ROS 2 的 pytest 插件自动加载）
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/pytest -v
 
-# 无头运行值迭代 / 策略迭代
-.venv/bin/python -m launch.run --env gridworld --algo vi
-.venv/bin/python -m launch.run --env pendulum --algo pi
+# 按 YAML 一键运行单个实验
+.venv/bin/python -m launch.run configs/gridworld_vi.yaml
+.venv/bin/python -m launch.run configs/pendulum_vi.yaml
+.venv/bin/python -m launch.run configs/pendulum_pi.yaml
+.venv/bin/python -m launch.run configs/pendulum_mc_basic.yaml
 
-# 对比值迭代、截断策略迭代 (max_eval_iters=1..10) 与完整策略迭代
-.venv/bin/python -m launch.compare_dp --env gridworld
-.venv/bin/python -m launch.compare_dp --env pendulum
+# 按 YAML 一键跑控制变量消融实验（Sweep）
+.venv/bin/python -m launch.run configs/sweeps/pendulum_dp_eval_budget.yaml
+.venv/bin/python -m launch.run configs/sweeps/pendulum_mc_episode_length.yaml
 
-# 启动 MuJoCo Studio 浏览器 3D 实时演示 (http://localhost:8080)
-.venv/bin/python -m launch.run --env pendulum --algo pi --web --port 8080
+# 任意实验加 --web 直接在 MuJoCo Studio 浏览器 3D 实时看 (http://localhost:8080)
+.venv/bin/python -m launch.run configs/pendulum_mc_basic.yaml --web --port 8080
 ```

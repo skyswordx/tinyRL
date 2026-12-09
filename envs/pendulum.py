@@ -246,3 +246,39 @@ class PendulumEnv(gym.Env[np.ndarray, np.ndarray]):
         reward = self._compute_reward(float(observation[0]), float(observation[1]), torque)
         truncated = self._step_count >= self._config.max_episode_steps
         return observation, reward, False, truncated, {}
+
+
+class DiscretizePendulumWrapper(gym.Wrapper[int, int, np.ndarray, np.ndarray]):
+    def __init__(self, env: PendulumEnv) -> None:
+        super().__init__(env)
+        self._pendulum = env
+        config = env._config
+        self._num_vel_bins = config.num_velocity_bins
+        self._torques = [torque for _, torque in config.discrete_torques]
+        self.observation_space = spaces.Discrete(config.num_angle_bins * config.num_velocity_bins)
+        self.action_space = spaces.Discrete(len(self._torques))
+
+    def _to_discrete_state(self, observation: np.ndarray) -> int:
+        angle_idx, vel_idx = map(int, self._pendulum.encode_state(observation).split(","))
+        return angle_idx * self._num_vel_bins + vel_idx
+
+    def reset(
+        self,
+        *,
+        seed: int | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> tuple[int, dict[str, Any]]:
+        observation, info = self._pendulum.reset(seed=seed, options=options)
+        if options is not None and "start_state" in options:
+            state_idx = int(options["start_state"])
+            angle_idx, vel_idx = divmod(state_idx, self._num_vel_bins)
+            self._pendulum.data.joint("hinge").qpos[0] = float(self._pendulum._angle_grid[angle_idx])
+            self._pendulum.data.joint("hinge").qvel[0] = float(self._pendulum._velocity_grid[vel_idx])
+            mujoco.mj_forward(self._pendulum.model, self._pendulum.data)
+            observation = self._pendulum._read_observation()
+        return self._to_discrete_state(observation), info
+
+    def step(self, action: int) -> tuple[int, float, bool, bool, dict[str, Any]]:
+        torque_action = np.array([self._torques[int(action)]], dtype=np.float32)
+        observation, reward, terminated, truncated, info = self._pendulum.step(torque_action)
+        return self._to_discrete_state(observation), float(reward), terminated, truncated, info

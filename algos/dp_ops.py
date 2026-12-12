@@ -1,14 +1,19 @@
 import math
 
-from core.contracts import Policy, QTable, TransitionModel, ValueTable
+from core.contracts import (
+    TabularPolicy,
+    TabularQTable,
+    TabularTransitionModel,
+    TabularValueTable,
+)
 
 
 def compute_q_table(
-    transition_model: TransitionModel,
-    state_values: ValueTable,
+    transition_model: TabularTransitionModel,
+    state_values: TabularValueTable,
     gamma: float = 0.9,
-) -> QTable:
-    q_table: QTable = {}
+) -> TabularQTable:
+    q_table: TabularQTable = {}
     for state, action_transitions in transition_model.items():
         q_table[state] = {}
         for action, transition in action_transitions.items():
@@ -17,11 +22,11 @@ def compute_q_table(
 
 
 def greedy_update(
-    q_table: QTable,
-    previous_policy: Policy | None = None,
-) -> tuple[Policy, ValueTable]:
-    policy: Policy = {}
-    next_values: ValueTable = {}
+    q_table: TabularQTable,
+    previous_policy: TabularPolicy | None = None,
+) -> tuple[TabularPolicy, TabularValueTable]:
+    policy: TabularPolicy = {}
+    next_values: TabularValueTable = {}
     for state, action_values in q_table.items():
         best_action = max(action_values, key=lambda action: action_values[action])
         best_value = action_values[best_action]
@@ -35,24 +40,24 @@ def greedy_update(
         next_values[state] = best_value
     return policy, next_values
 
+
 def evaluate_policy(
-    transition_model: TransitionModel,
-    policy: Policy,
-    state_values: ValueTable,
+    transition_model: TabularTransitionModel,
+    policy: TabularPolicy,
+    state_values: TabularValueTable,
     gamma: float = 0.9,
     convergence_threshold: float = 1e-4,
     max_iters: int = 500,
-) -> ValueTable:
+) -> TabularValueTable:
     current_values = dict(state_values)
     for _ in range(max_iters):
-        next_values: ValueTable = {}
+        next_values: TabularValueTable = {}
         for state in transition_model:
             selected_action = policy[state]
             transition = transition_model[state][selected_action]
             next_values[state] = transition.reward + gamma * current_values[transition.next_state]
 
         max_value_change = max(abs(next_values[state] - current_values[state]) for state in transition_model)
-        
         current_values = next_values
         if max_value_change < convergence_threshold:
             return current_values

@@ -4,7 +4,7 @@ import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 
-from core.contracts import Trajectory, TrajectoryStep
+from core.contracts import DeterministicPolicy, DiscreteQTable, Trajectory, TrajectoryStep
 
 logger = logging.getLogger(__name__)
 
@@ -13,7 +13,7 @@ def rollout_episode(
     env: gym.Env[int, int],
     start_state: int,
     first_action: int,
-    policy: np.ndarray,
+    policy: DeterministicPolicy,
     episode_length: int = 15,
 ) -> Trajectory:
     state, _ = env.reset(options={"start_state": start_state})
@@ -33,10 +33,10 @@ def compute_discounted_return(
     trajectory: Trajectory,
     gamma: float = 0.9,
 ) -> float:
-    total_return = 0.0
+    discounted_return = 0.0
     for step in reversed(trajectory):
-        total_return = step.reward + gamma * total_return
-    return total_return
+        discounted_return = step.reward + gamma * discounted_return
+    return discounted_return
 
 def mc_basic(
     env: gym.Env[int, int],
@@ -44,7 +44,7 @@ def mc_basic(
     episode_length: int = 15,
     num_episodes_per_pair: int = 5,
     max_policy_iters: int = 50,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[DeterministicPolicy, DiscreteQTable]:
     assert isinstance(env.observation_space, spaces.Discrete)
     assert isinstance(env.action_space, spaces.Discrete)
     num_states = int(env.observation_space.n)

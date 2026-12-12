@@ -1,23 +1,23 @@
 import logging
 
 from algos.dp_ops import compute_q_table, evaluate_policy, greedy_update
-from core.contracts import Policy, TransitionModel, ValueTable
+from core.contracts import TabularPolicy, TabularTransitionModel, TabularValueTable
 
 logger = logging.getLogger(__name__)
 
 
 def policy_iteration(
-    transition_model: TransitionModel,
+    transition_model: TabularTransitionModel,
     gamma: float = 0.9,
     convergence_threshold: float = 1e-4,
     max_eval_iters: int = 500,
     max_policy_iters: int = 100,
-) -> tuple[Policy, ValueTable]:
-    policy: Policy = {
+) -> tuple[TabularPolicy, TabularValueTable]:
+    policy: TabularPolicy = {
         state: next(iter(action_transitions))
         for state, action_transitions in transition_model.items()
     }
-    state_values: ValueTable = {state: 0.0 for state in transition_model}
+    state_values: TabularValueTable = {state: 0.0 for state in transition_model}
 
     for iteration in range(max_policy_iters):
         next_values = evaluate_policy(

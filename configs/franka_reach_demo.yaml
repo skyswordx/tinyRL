@@ -1,0 +1,11 @@
+name: franka_reach_ik_demo
+env:
+  name: franka_reach
+  max_episode_steps: 120
+algo:
+  name: franka_ik_demo
+  gain: 3.0
+  damping: 0.05
+eval:
+  seed: 0
+  steps: 120

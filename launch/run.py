@@ -25,7 +25,7 @@ class EvalSummary:
     label: str
     solve_sec: float
     steps: int
-    total_reward: float
+    episode_score: float
     tail_angle_err_deg: float | None
 
 
@@ -52,14 +52,14 @@ def evaluate_policy_rollout(
     steps: int,
 ) -> tuple[int, float, float | None]:
     observation, _ = env.reset(seed=seed)
-    total_reward = 0.0
+    episode_score = 0.0
     tail_angles: list[float] = []
     steps_taken = 0
     raw_env = env.unwrapped
 
     for step_idx in range(steps):
         observation, reward, terminated, truncated, _ = env.step(policy.select_action(observation))
-        total_reward += float(reward)
+        episode_score += float(reward)
         steps_taken = step_idx + 1
         if isinstance(raw_env, PendulumEnv) and step_idx >= int(steps * 0.75):
             tail_angles.append(abs(float(raw_env._read_observation()[0])))
@@ -67,7 +67,7 @@ def evaluate_policy_rollout(
             break
 
     tail_err_deg = math.degrees(float(np.mean(tail_angles))) if tail_angles else None
-    return steps_taken, total_reward, tail_err_deg
+    return steps_taken, episode_score, tail_err_deg
 
 
 def run_single_experiment(
@@ -89,14 +89,14 @@ def run_single_experiment(
         run_mujoco_web_viewer(env, policy, title=run_label, port=port)
         return EvalSummary(run_label, solve_sec, 0, 0.0, None)
 
-    steps, total_reward, tail_err_deg = evaluate_policy_rollout(
+    steps, episode_score, tail_err_deg = evaluate_policy_rollout(
         env,
         policy,
         seed=int(eval_cfg.get("seed", 0)),
         steps=int(eval_cfg.get("steps", 80)),
     )
     env.close()
-    return EvalSummary(run_label, solve_sec, steps, total_reward, tail_err_deg)
+    return EvalSummary(run_label, solve_sec, steps, episode_score, tail_err_deg)
 
 
 def run_sweep_experiment(sweep_config: dict[str, Any]) -> list[EvalSummary]:
@@ -117,7 +117,7 @@ def run_sweep_experiment(sweep_config: dict[str, Any]) -> list[EvalSummary]:
 
 
 def log_summary_table(title: str, summaries: list[EvalSummary]) -> None:
-    header = f"{'Experiment':<34} | {'Solve (s)':>9} | {'Steps':>5} | {'Return':>8} | {'Tail Err':>9}"
+    header = f"{'Experiment':<34} | {'Solve (s)':>9} | {'Steps':>5} | {'Score':>8} | {'Tail Err':>9}"
     divider = "-" * len(header)
     logger.info("=== %s ===", title)
     logger.info("%s", header)
@@ -129,7 +129,7 @@ def log_summary_table(title: str, summaries: list[EvalSummary]) -> None:
             row.label,
             row.solve_sec,
             row.steps,
-            row.total_reward,
+            row.episode_score,
             err_text,
         )
 

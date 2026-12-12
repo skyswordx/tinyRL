@@ -3,10 +3,15 @@ from typing import Any
 import gymnasium as gym
 from gymnasium import spaces
 
-from core.contracts import Action, State, Transition, TransitionModel
+from core.contracts import (
+    Transition,
+    TabularAction,
+    TabularState,
+    TabularTransitionModel,
+)
 
 
-def build_gridworld_transitions() -> TransitionModel:
+def build_gridworld_transitions() -> TabularTransitionModel:
     return {
         "s1": {
             "a1": Transition(-1.0, "s1"),
@@ -40,25 +45,25 @@ def build_gridworld_transitions() -> TransitionModel:
 
 
 class GridWorldEnv(gym.Env[int, int]):
-    def __init__(self, start_state: State = "s1", max_episode_steps: int = 50) -> None:
+    def __init__(self, start_state: TabularState = "s1", max_episode_steps: int = 50) -> None:
         super().__init__()
         self._transition_model = build_gridworld_transitions()
-        self._states: tuple[State, ...] = tuple(self._transition_model.keys())
-        self._actions: tuple[Action, ...] = tuple(self._transition_model[self._states[0]].keys())
+        self._states: tuple[TabularState, ...] = tuple(self._transition_model.keys())
+        self._actions: tuple[TabularAction, ...] = tuple(self._transition_model[self._states[0]].keys())
         self._start_state = start_state
         self._max_episode_steps = max_episode_steps
-        self._current_state: State = start_state
+        self._current_state: TabularState = start_state
         self._step_count = 0
         self.observation_space = spaces.Discrete(len(self._states))
         self.action_space = spaces.Discrete(len(self._actions))
 
-    def get_tabular_model(self) -> TransitionModel:
+    def get_tabular_model(self) -> TabularTransitionModel:
         return self._transition_model
 
-    def encode_state(self, observation: Any) -> State:
+    def encode_state(self, observation: Any) -> TabularState:
         return self._states[int(observation)]
 
-    def decode_action(self, action: Action) -> int:
+    def decode_action(self, action: TabularAction) -> int:
         return self._actions.index(action)
 
     def reset(

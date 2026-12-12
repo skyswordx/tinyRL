@@ -9,7 +9,14 @@ from gymnasium import spaces
 import mujoco
 import numpy as np
 
-from core.contracts import Action, State, Transition, TransitionModel
+from core.contracts import (
+    ContinuousAction,
+    ContinuousObservation,
+    Transition,
+    TabularAction,
+    TabularState,
+    TabularTransitionModel,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +27,7 @@ class PendulumConfig:
     num_velocity_bins: int = 51
     max_grid_velocity: float = 8.0
     max_torque: float = 6.5
-    discrete_torques: tuple[tuple[Action, float], ...] = (
+    discrete_torques: tuple[tuple[TabularAction, float], ...] = (
         ("u-", -6.0),
         ("u0", 0.0),
         ("u+", 6.0),
@@ -111,7 +118,7 @@ def build_pendulum_spec(config: PendulumConfig) -> mujoco.MjSpec:
     return spec
 
 
-class PendulumEnv(gym.Env[np.ndarray, np.ndarray]):
+class PendulumEnv(gym.Env[ContinuousObservation, ContinuousAction]):
     def __init__(self, config: PendulumConfig | None = None) -> None:
         super().__init__()
         self._config = config or PendulumConfig()
@@ -121,11 +128,11 @@ class PendulumEnv(gym.Env[np.ndarray, np.ndarray]):
             self._config.max_grid_velocity,
             self._config.num_velocity_bins,
         )
-        self._torque_by_action: dict[Action, float] = dict(self._config.discrete_torques)
+        self._torque_by_action: dict[TabularAction, float] = dict(self._config.discrete_torques)
         self._model: mujoco.MjModel = build_pendulum_spec(self._config).compile()
         self._data: mujoco.MjData = mujoco.MjData(self._model)
         self._step_count = 0
-        self._cached_transition_model: TransitionModel | None = None
+        self._cached_transition_model: TabularTransitionModel | None = None
 
         self.observation_space = spaces.Box(
             low=np.array([-math.pi, -np.inf], dtype=np.float32),
@@ -150,7 +157,7 @@ class PendulumEnv(gym.Env[np.ndarray, np.ndarray]):
     def dt(self) -> float:
         return self._config.sim_timestep_sec * self._config.control_substeps
 
-    def encode_state(self, observation: Any) -> State:
+    def encode_state(self, observation: Any) -> TabularState:
         wrapped_angle = wrap_angle_to_pi(float(observation[0]))
         angular_vel = float(observation[1])
         circular_angle_diffs = np.abs(
@@ -168,20 +175,20 @@ class PendulumEnv(gym.Env[np.ndarray, np.ndarray]):
         vel_idx = int(np.argmin(np.abs(self._velocity_grid - clipped_vel)))
         return f"{angle_idx},{vel_idx}"
 
-    def decode_action(self, action: Action) -> np.ndarray:
+    def decode_action(self, action: TabularAction) -> np.ndarray:
         return np.array([self._torque_by_action[action]], dtype=np.float32)
 
-    def get_tabular_model(self) -> TransitionModel:
+    def get_tabular_model(self) -> TabularTransitionModel:
         if self._cached_transition_model is not None:
             return self._cached_transition_model
 
         sweep_data = mujoco.MjData(self._model)
-        transition_model: TransitionModel = {}
+        transition_model: TabularTransitionModel = {}
         start_time = time.perf_counter()
 
         for angle_idx, angle in enumerate(self._angle_grid):
             for vel_idx, angular_vel in enumerate(self._velocity_grid):
-                state: State = f"{angle_idx},{vel_idx}"
+                state: TabularState = f"{angle_idx},{vel_idx}"
                 transition_model[state] = {}
                 for action, torque in self._torque_by_action.items():
                     mujoco.mj_resetData(self._model, sweep_data)

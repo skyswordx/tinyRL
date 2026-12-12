@@ -45,14 +45,14 @@ def run_mujoco_web_viewer(
             while handle.is_running():
                 observation, _ = env.reset(seed=episode_idx)
                 handle.sync(mj_model, mj_data)
-                total_reward = 0.0
+                episode_score = 0.0
                 step_count = 0
 
                 while handle.is_running():
                     step_start = time.perf_counter()
                     action = policy.select_action(observation)
                     observation, reward, terminated, truncated, _ = env.step(action)
-                    total_reward += float(reward)
+                    episode_score += float(reward)
                     step_count += 1
 
                     handle.sync(mj_model, mj_data)
@@ -64,7 +64,7 @@ def run_mujoco_web_viewer(
                     if terminated or truncated:
                         break
 
-                logger.info("Episode %d finished | steps=%d | return=%.2f", episode_idx, step_count, total_reward)
+                logger.info("Episode %d finished | steps=%d | score=%.2f", episode_idx, step_count, episode_score)
                 episode_idx += 1
     finally:
         env.close()

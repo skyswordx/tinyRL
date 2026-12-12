@@ -1,0 +1,14 @@
+name: gridworld_mc_epsilon_greedy
+env:
+  name: gridworld
+  max_episode_steps: 30
+algo:
+  name: mc_epsilon_greedy
+  gamma: 0.9
+  epsilon: 0.35
+  episode_length: 30
+  num_episodes: 1500
+  seed: 0
+eval:
+  seed: 0
+  steps: 30

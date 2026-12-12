@@ -1,0 +1,13 @@
+name: gridworld_mc_exploring_starts
+env:
+  name: gridworld
+  max_episode_steps: 30
+algo:
+  name: mc_exploring_starts
+  gamma: 0.9
+  episode_length: 15
+  num_episodes: 200
+  seed: 0
+eval:
+  seed: 0
+  steps: 30
